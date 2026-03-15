@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ЕГЭ Физика — Тренажёр</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script>
+        window.MathJax = {
+            output: 'svg',
+            svg: { scale: 1, minScale: 0.5, linebreaks: { automatic: true, width: '88%' } },
+            tex: { displayMath: [['$$','$$']], inlineMath: [['$','$']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <style>
+        :root {
+            --bg:#0d1117;--surface:#161b22;--surface2:#1f2937;--border:#30363d;
+            --text:#e6edf3;--muted:#7d8590;
+            --cyan:#39d0c8;--cyan-dim:rgba(57,208,200,.12);
+            --green:#3fb950;--red:#f85149;--yellow:#d29922;
+            --mech:#58a6ff;--thermo:#ff7b72;--electro:#ffa657;--quantum:#bc8cff;
+            --radius:18px;--card-h:430px;
+        }
+        *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+        body{font-family:'Golos Text',sans-serif;background:var(--bg);color:var(--text);
+            min-height:100svh;display:flex;flex-direction:column;align-items:center;
+            padding:0 0 110px;overflow-x:hidden}
+
+        /* HEADER */
+        header{width:100%;max-width:560px;padding:24px 20px 0;
+            display:flex;justify-content:space-between;align-items:center}
+        .logo{font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;
+            letter-spacing:.04em;color:var(--cyan)}
+        .header-actions{display:flex;gap:8px}
+        .icon-btn{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+            color:var(--muted);width:38px;height:38px;display:flex;align-items:center;
+            justify-content:center;cursor:pointer;font-size:16px;
+            transition:border-color .2s,color .2s,background .2s}
+        .icon-btn:hover,.icon-btn.active{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim)}
+
+        /* STREAK + PROGRESS */
+        .top-stats{width:100%;max-width:560px;padding:16px 20px 0;
+            display:flex;align-items:center;gap:12px}
+        .streak-badge{background:linear-gradient(135deg,#2a1f00,#3d2d00);
+            border:1px solid #5a3f00;border-radius:20px;padding:5px 12px;
+            font-size:13px;font-weight:600;color:var(--yellow);white-space:nowrap;flex-shrink:0}
+        .progress-wrap{flex:1}
+        .progress-bar-bg{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+        .progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),#58a6ff);
+            border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+        .progress-label{font-size:11px;color:var(--muted);margin-top:4px;text-align:right}
+
+        /* CATEGORY PILLS */
+        .categories{width:100%;max-width:560px;padding:16px 20px 0;
+            display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+        .categories::-webkit-scrollbar{display:none}
+        .cat-pill{background:var(--surface);border:1px solid var(--border);border-radius:99px;
+            padding:6px 14px;font-size:13px;font-weight:500;color:var(--muted);
+            cursor:pointer;white-space:nowrap;transition:all .18s;flex-shrink:0}
+        .cat-pill:hover{border-color:var(--cyan);color:var(--text)}
+        .cat-pill.active{background:var(--cyan-dim);border-color:var(--cyan);color:var(--cyan)}
+        .cat-pill[data-cat=mech].active{background:rgba(88,166,255,.12);border-color:var(--mech);color:var(--mech)}
+        .cat-pill[data-cat=thermo].active{background:rgba(255,123,114,.12);border-color:var(--thermo);color:var(--thermo)}
+        .cat-pill[data-cat=electro].active{background:rgba(255,166,87,.12);border-color:var(--electro);color:var(--electro)}
+        .cat-pill[data-cat=quantum].active{background:rgba(188,140,255,.12);border-color:var(--quantum);color:var(--quantum)}
+
+        /* CARD */
+        .scene-wrap{width:100%;max-width:560px;padding:20px 20px 0}
+        .scene{width:100%;height:var(--card-h);perspective:1200px;cursor:pointer;
+            position:relative;touch-action:none;user-select:none}
+        .card{width:100%;height:100%;position:relative;
+            transition:transform .52s cubic-bezier(.4,0,.2,1);
+            transform-style:preserve-3d;will-change:transform}
+        .card.is-flipped{transform:rotateY(180deg)}
+        .card.dragging{transition:none}
+        .card__face{position:absolute;width:100%;height:100%;
+            -webkit-backface-visibility:hidden;backface-visibility:hidden;
+            border-radius:var(--radius);border:1px solid var(--border);
+            background:var(--surface);
+            display:flex;flex-direction:column;align-items:center;
+            justify-content:center;padding:40px 20px 28px;text-align:center;
+            overflow-y:auto;overflow-x:hidden}
+        /* Global MathJax SVG — fit width, allow horizontal scroll per-formula */
+        mjx-container{display:block!important;text-align:center}
+        mjx-container svg{max-width:100%;height:auto}
+
+        .card-formula{
+            width:100%;margin-bottom:16px;line-height:1.9;
+            overflow-x:auto;overflow-y:visible;
+            /* big finger-friendly scrollbar */
+            scrollbar-width:auto;
+            scrollbar-color:var(--border) transparent;
+            padding-bottom:6px;
+            -webkit-overflow-scrolling:touch;
+        }
+        .card-formula::-webkit-scrollbar{height:10px}
+        .card-formula::-webkit-scrollbar-track{background:var(--surface2);border-radius:99px}
+        .card-formula::-webkit-scrollbar-thumb{background:var(--muted);border-radius:99px;min-width:40px}
+        .card-formula::-webkit-scrollbar-thumb:hover{background:var(--text)}
+        .card__face::before{content:'';position:absolute;top:0;left:28px;right:28px;
+            height:3px;border-radius:99px;background:var(--accent-color,var(--cyan));opacity:.8}
+        .card__face--back{transform:rotateY(180deg)}
+
+        /* swipe overlays */
+        .card-overlay{position:absolute;inset:0;border-radius:var(--radius);
+            display:flex;align-items:center;justify-content:center;
+            font-size:44px;font-weight:900;font-family:'Unbounded',sans-serif;
+            pointer-events:none;opacity:0;transition:opacity .1s;z-index:5;
+            letter-spacing:-.02em}
+        .overlay-know{background:rgba(63,185,80,.2);color:var(--green)}
+        .overlay-unknown{background:rgba(248,81,73,.2);color:var(--red)}
+
+        .card-cat-label{font-size:11px;font-weight:600;letter-spacing:.1em;
+            text-transform:uppercase;margin-bottom:12px;color:var(--accent-color,var(--cyan))}
+        .card-badge{position:absolute;top:18px;right:18px;font-size:11px;font-weight:600;
+            padding:3px 9px;border-radius:99px;background:var(--surface2);
+            color:var(--muted);border:1px solid var(--border)}
+        .card-title{font-family:'Unbounded',sans-serif;font-size:19px;font-weight:700;
+            line-height:1.3;color:var(--text);margin-bottom:8px}
+        .card-tap-hint{font-size:12px;color:var(--muted);margin-top:16px}
+        .card-formula{font-size:clamp(15px,4.2vw,20px);width:100%;margin-bottom:16px;
+            line-height:1.9;word-break:break-word}
+        
+        .card-desc{font-size:14px;color:var(--muted);line-height:1.6;
+            border-top:1px solid var(--border);padding-top:14px;width:100%}
+
+        /* EMPTY */
+        .empty-state{display:none;flex-direction:column;align-items:center;
+            gap:16px;padding:60px 20px;text-align:center}
+        .empty-state.visible{display:flex}
+        .empty-icon{font-size:52px}
+        .empty-title{font-family:'Unbounded',sans-serif;font-size:18px;font-weight:700}
+        .empty-sub{font-size:14px;color:var(--muted)}
+
+        /* ACTION BUTTONS */
+        .action-row{width:100%;max-width:560px;padding:16px 20px 0;display:flex;gap:12px}
+        .action-btn{flex:1;height:76px;border-radius:18px;border:none;
+            font-size:17px;font-weight:700;font-family:'Golos Text',sans-serif;
+            cursor:pointer;display:flex;align-items:center;justify-content:center;
+            gap:10px;transition:transform .15s,opacity .15s}
+        .action-btn:active{transform:scale(.95);opacity:.85}
+        .btn-know{background:var(--green);color:#0d1117;box-shadow:0 4px 20px rgba(63,185,80,.3)}
+        .btn-unknown{background:var(--red);color:#fff;box-shadow:0 4px 20px rgba(248,81,73,.3)}
+        .swipe-label{font-size:11px;font-weight:500;opacity:.7;margin-top:2px}
+
+        /* KB HINT */
+        .kb-hint{font-size:12px;color:var(--muted);margin-top:12px;text-align:center;padding:0 20px}
+        .kb-hint kbd{background:var(--surface2);border:1px solid var(--border);
+            border-radius:5px;padding:1px 6px;font-size:11px;font-family:monospace}
+
+        /* SIDE PANEL */
+        .overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:900;
+            opacity:0;pointer-events:none;transition:opacity .3s}
+        .overlay-bg.open{opacity:1;pointer-events:all}
+        .side-panel{position:fixed;top:0;right:-340px;width:320px;height:100%;
+            background:var(--surface);border-left:1px solid var(--border);
+            z-index:1000;padding:24px 20px;overflow-y:auto;
+            transition:right .3s cubic-bezier(.4,0,.2,1)}
+        .side-panel.open{right:0}
+        .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+        .panel-title{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700}
+        .panel-close{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+        .const-item{padding:12px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+        .const-item b{color:var(--cyan);font-weight:600}
+        .const-item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+        /* MODAL */
+        .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;
+            display:none;align-items:center;justify-content:center;padding:20px}
+        .modal-bg.open{display:flex}
+        .modal-box{background:var(--surface);border:1px solid var(--border);
+            border-radius:24px;padding:28px;width:100%;max-width:420px}
+        .modal-title{font-family:'Unbounded',sans-serif;font-size:18px;font-weight:700;
+            margin-bottom:20px;text-align:center}
+        .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+        .stat-box{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:16px}
+        .stat-box .val{font-family:'Unbounded',sans-serif;font-size:26px;font-weight:900}
+        .stat-box .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+        .modal-actions{display:flex;flex-direction:column;gap:10px}
+        .modal-btn{width:100%;padding:13px;border-radius:12px;border:none;
+            font-size:14px;font-weight:600;font-family:'Golos Text',sans-serif;
+            cursor:pointer;transition:opacity .15s}
+        .modal-btn:hover{opacity:.85}
+        .btn-reset-cat{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+        .btn-reset-all{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+        .btn-close-modal{background:var(--cyan);color:var(--bg)}
+
+        /* PRINT */
+        #print-area{display:none}
+        @media print{body *{visibility:hidden}
+            #print-area,#print-area *{visibility:visible}
+            #print-area{display:block;position:absolute;left:0;top:0;width:100%;color:black;background:white}
+            table{width:100%;border-collapse:collapse}
+            th,td{border:1px solid black;padding:8px;text-align:left;font-size:13px}}
+
+        ::-webkit-scrollbar{width:4px}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">⚛ ЕГЭ ФИЗИКА</div>
+    <div class="header-actions">
+        <button class="icon-btn" onclick="toggleConstants()" title="Константы">📐</button>
+        <button class="icon-btn" id="btn-reverse" onclick="toggleReverseMode()" title="Реверс">🔄</button>
+        <button class="icon-btn" onclick="showDashboard()" title="Прогресс">📊</button>
+        <button class="icon-btn" onclick="generateCheatSheet()" title="Шпаргалка">🖨️</button>
+    </div>
+</header>
+
+<div class="top-stats">
+    <div class="streak-badge" id="streak-text">🔥 0 дней</div>
+    <div class="progress-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+        <div class="progress-label" id="progress-text">0 / 0</div>
+    </div>
+</div>
+
+<div class="categories">
+    <button class="cat-pill active" data-cat="all">Все разделы</button>
+    <button class="cat-pill" data-cat="mech">Механика</button>
+    <button class="cat-pill" data-cat="thermo">МКТ и Термо</button>
+    <button class="cat-pill" data-cat="electro">Электродинамика</button>
+    <button class="cat-pill" data-cat="quantum">Кванты</button>
+</div>
+
+<div class="scene-wrap">
+    <div class="scene" id="scene">
+        <div class="card" id="card" onclick="handleCardClick(event)">
+            <div class="card__face card__face--front" id="card-front"></div>
+            <div class="card__face card__face--back"  id="card-back"></div>
+            <div class="card-overlay overlay-know"    id="overlay-know">✓ Знаю</div>
+            <div class="card-overlay overlay-unknown" id="overlay-unknown">✗ Не знаю</div>
+        </div>
+    </div>
+</div>
+
+<div class="empty-state" id="empty-state">
+    <div class="empty-icon">🎉</div>
+    <div class="empty-title">Раздел выучен!</div>
+    <div class="empty-sub">Все формулы в этом разделе освоены</div>
+    <button class="modal-btn btn-close-modal" style="margin-top:8px;max-width:220px" onclick="resetCategoryProgress()">Сбросить раздел</button>
+</div>
+
+<div class="action-row" id="action-row">
+    <button class="action-btn btn-unknown" onclick="handleDontKnow()">
+        <span>✗</span>
+        <div><div>Не знаю</div><div class="swipe-label">↓ свайп вниз</div></div>
+    </button>
+    <button class="action-btn btn-know" onclick="handleKnow()">
+        <div><div>Знаю</div><div class="swipe-label">↑ свайп вверх</div></div>
+        <span>✓</span>
+    </button>
+</div>
+
+<div class="kb-hint" id="kb-hint">
+    <kbd>Пробел</kbd> перевернуть · <kbd>↑</kbd> знаю · <kbd>↓</kbd> не знаю
+</div>
+
+<div class="overlay-bg" id="overlay-bg" onclick="toggleConstants()"></div>
+<div class="side-panel" id="constants-panel">
+    <div class="panel-head">
+        <div class="panel-title">Константы</div>
+        <button class="panel-close" onclick="toggleConstants()">×</button>
+    </div>
+    <div class="const-item"><b>g</b> = 10 м/с²<small>Ускорение свободного падения</small></div>
+    <div class="const-item"><b>G</b> = 6,67·10⁻¹¹ Н·м²/кг²<small>Гравитационная постоянная</small></div>
+    <div class="const-item"><b>c</b> = 3·10⁸ м/с<small>Скорость света в вакууме</small></div>
+    <div class="const-item"><b>h</b> = 6,63·10⁻³⁴ Дж·с<small>Постоянная Планка</small></div>
+    <div class="const-item"><b>e</b> = 1,6·10⁻¹⁹ Кл<small>Элементарный заряд</small></div>
+    <div class="const-item"><b>N<sub>A</sub></b> = 6,02·10²³ моль⁻¹<small>Число Авогадро</small></div>
+    <div class="const-item"><b>R</b> = 8,31 Дж/(моль·К)<small>Универсальная газовая постоянная</small></div>
+    <div class="const-item"><b>k</b> = 1,38·10⁻²³ Дж/К<small>Постоянная Больцмана</small></div>
+    <div class="const-item"><b>ε₀</b> = 8,85·10⁻¹² Ф/м<small>Электрическая постоянная</small></div>
+    <div class="const-item"><b>k</b> = 9·10⁹ Н·м²/Кл²<small>Коэффициент в законе Кулона</small></div>
+    <div class="const-item"><b>m<sub>e</sub></b> = 9,1·10⁻³¹ кг<small>Масса электрона</small></div>
+    <div class="const-item"><b>m<sub>p</sub></b> = 1,67·10⁻²⁷ кг<small>Масса протона</small></div>
+</div>
+
+<div class="modal-bg" id="dashboard-modal" onclick="if(event.target===this)closeDashboard()">
+    <div class="modal-box">
+        <div class="modal-title">Твой прогресс</div>
+        <div class="stat-grid">
+            <div class="stat-box"><div class="val" id="stat-total" style="color:var(--text)">0</div><div class="lbl">Всего формул</div></div>
+            <div class="stat-box"><div class="val" id="stat-learned" style="color:var(--green)">0</div><div class="lbl">Выучено</div></div>
+            <div class="stat-box"><div class="val" id="stat-percent" style="color:var(--cyan)">0%</div><div class="lbl">Прогресс</div></div>
+            <div class="stat-box"><div class="val" id="stat-streak" style="color:var(--yellow)">0</div><div class="lbl">Дней подряд</div></div>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn btn-reset-cat" onclick="resetCategoryProgress();closeDashboard()">↺ Сбросить текущий раздел</button>
+            <button class="modal-btn btn-reset-all" onclick="resetALLProgress()">⚠ Сбросить весь прогресс</button>
+            <button class="modal-btn btn-close-modal" onclick="closeDashboard()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<div id="print-area"></div>
+
+<script>
+const CAT_META={mech:{label:'Механика',color:'#58a6ff'},thermo:{label:'МКТ и Термо',color:'#ff7b72'},electro:{label:'Электродинамика',color:'#ffa657'},quantum:{label:'Квантовая физика',color:'#bc8cff'}};
+
+const allCards=[
+    {id:1,cat:'mech',title:'Вектор перемещения',formula:'$$\\Delta\\vec{r}=\\vec{r}_2-\\vec{r}_1=(\\Delta x,\\Delta y,\\Delta z)$$',desc:'Разность радиус-векторов. Сложение: Δr=Δr₁+Δr₂'},
+    {id:2,cat:'mech',title:'Скорость материальной точки',formula:'$$\\vec{\\upsilon}=\\vec{r}_t^\\prime=\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\vec{r}}{\\Delta t}$$',desc:'Производная радиус-вектора по времени. Сложение скоростей: υ=υ₁+υ₂'},
+    {id:34,cat:'mech',title:'Ускорение материальной точки',formula:'$$\\vec{a}=\\vec{\\upsilon}_t^\\prime=\\lim_{\\Delta t\\to 0}\\frac{\\Delta\\vec{\\upsilon}}{\\Delta t}$$',desc:'Производная скорости по времени'},
+    {id:35,cat:'mech',title:'Равномерное прямолинейное движение',formula:'$$x(t)=x_0+\\upsilon_x t,\\quad\\upsilon_x=\\mathrm{const}$$',desc:'Скорость постоянна, координата линейно зависит от времени'},
+    {id:36,cat:'mech',title:'Скорость (равноускоренное)',formula:'$$\\upsilon_x(t)=\\upsilon_{0x}+a_x t$$',desc:'Скорость линейно растёт со временем'},
+    {id:3,cat:'mech',title:'Координата (равноускоренное)',formula:'$$x(t)=x_0+\\upsilon_{0x}t+\\frac{a_x t^2}{2}$$',desc:'Зависимость координаты от времени при постоянном ускорении'},
+    {id:4,cat:'mech',title:'Путь без времени',formula:'$$\\upsilon_{2x}^2-\\upsilon_{1x}^2=2a_x(x_2-x_1)$$',desc:'При движении в одну сторону: S=(υ₁+υ₂)/2·t'},
+    {id:37,cat:'mech',title:'Тело под углом к горизонту',formula:'$$x=x_0+\\upsilon_0\\cos\\alpha\\cdot t$$ $$y=y_0+\\upsilon_0\\sin\\alpha\\cdot t-\\frac{gt^2}{2}$$',desc:'g≈10 м/с². υx=const, υy=υ₀sinα−gt'},
+    {id:5,cat:'mech',title:'Движение по окружности',formula:'$$\\upsilon=\\omega R,\\quad\\omega=\\frac{2\\pi}{T}=2\\pi\\nu$$ $$a_{цс}=\\frac{\\upsilon^2}{R}=\\omega^2 R$$',desc:'Связь линейной и угловой скоростей. Центростремительное ускорение'},
+    {id:38,cat:'mech',title:'Плотность вещества',formula:'$$\\rho=\\frac{m}{V}$$',desc:'Масса единицы объёма вещества'},
+    {id:6,cat:'mech',title:'Второй закон Ньютона',formula:'$$\\vec{F}=m\\vec{a},\\quad\\Delta\\vec{p}=\\vec{F}\\Delta t$$',desc:'Принцип суперпозиции: F=F₁+F₂+...'},
+    {id:39,cat:'mech',title:'Третий закон Ньютона',formula:'$$\\vec{F}_{12}=-\\vec{F}_{21}$$',desc:'Силы взаимодействия равны по модулю и противоположны по направлению'},
+    {id:7,cat:'mech',title:'Закон всемирного тяготения',formula:'$$F=G\\frac{m_1 m_2}{R^2},\\quad mg=\\frac{GMm}{(R_0+h)^2}$$',desc:'G=6,67·10⁻¹¹ Н·м²/кг²'},
+    {id:40,cat:'mech',title:'Закон Гука',formula:'$$F_x=-kx$$',desc:'k — жёсткость пружины, x — удлинение'},
+    {id:8,cat:'mech',title:'Сила трения',formula:'$$F_{тр}=\\mu N\\quad(\\text{скольжение})$$ $$F_{тр}\\leq\\mu N\\quad(\\text{покой})$$',desc:'μ — коэффициент трения'},
+    {id:41,cat:'mech',title:'Давление',formula:'$$p=\\frac{F_{\\perp}}{S}$$',desc:'Сила, перпендикулярная единице площади'},
+    {id:42,cat:'mech',title:'Момент силы',formula:'$$|M|=F\\cdot l$$',desc:'l — плечо силы (⊥ расстояние от оси до линии действия силы)'},
+    {id:43,cat:'mech',title:'Центр масс системы',formula:'$$\\vec{r}_{ц.м.}=\\frac{m_1\\vec{r}_1+m_2\\vec{r}_2+\\ldots}{m_1+m_2+\\ldots}$$',desc:'В однородном поле тяжести совпадает с центром тяжести'},
+    {id:44,cat:'mech',title:'Условия равновесия тела',formula:'$$\\sum\\vec{F}=0,\\quad\\sum M=0$$',desc:'Сумма всех сил и сумма моментов = 0'},
+    {id:45,cat:'mech',title:'Давление в жидкости',formula:'$$p=p_0+\\rho g h$$',desc:'Закон Паскаля: давление передаётся без изменения во все стороны'},
+    {id:9,cat:'mech',title:'Закон Архимеда',formula:'$$F_{Арх}=\\rho_ж g V_{вытесн}$$',desc:'Выталкивающая сила = вес вытесненной жидкости'},
+    {id:46,cat:'mech',title:'Импульс тела',formula:'$$\\vec{p}=m\\vec{\\upsilon}$$',desc:'Импульс системы: p=p₁+p₂+...'},
+    {id:47,cat:'mech',title:'Закон сохранения импульса',formula:'$$\\Delta\\vec{p}=\\sum\\vec{F}_{внешн}\\Delta t$$ $$\\Delta\\vec{p}=0\\;\\text{при}\\;\\sum\\vec{F}_{внешн}=0$$',desc:'Реактивное движение. Импульс замкнутой системы сохраняется'},
+    {id:48,cat:'mech',title:'Работа силы',formula:'$$A=F\\cdot\\Delta r\\cdot\\cos\\alpha$$',desc:'α — угол между силой и перемещением'},
+    {id:49,cat:'mech',title:'Мощность силы',formula:'$$P=\\frac{\\Delta A}{\\Delta t}=F\\upsilon\\cos\\alpha$$',desc:'Работа в единицу времени'},
+    {id:10,cat:'mech',title:'Кинетическая энергия',formula:'$$E_{кин}=\\frac{m\\upsilon^2}{2}=\\frac{p^2}{2m}$$',desc:'ΔEкин = работа всех сил'},
+    {id:50,cat:'mech',title:'Потенциальная энергия',formula:'$$E_{пот}=mgh\\quad(\\text{тяжесть})$$ $$E_{пот}=\\frac{kx^2}{2}\\quad(\\text{пружина})$$',desc:'A₁₂=E₁пот−E₂пот=−ΔEпот'},
+    {id:51,cat:'mech',title:'Закон сохранения мех. энергии',formula:'$$E_{мех}=E_{кин}+E_{пот}=\\mathrm{const}$$',desc:'ΔEмех=0, если работа непотенциальных сил равна нулю'},
+    {id:52,cat:'mech',title:'Гармонические колебания',formula:'$$x(t)=A\\sin(\\omega t+\\varphi_0)$$ $$\\upsilon_{max}=A\\omega,\\quad a_{max}=A\\omega^2$$',desc:'A — амплитуда, ω — циклическая частота'},
+    {id:11,cat:'mech',title:'Период мат. маятника',formula:'$$T=2\\pi\\sqrt{\\frac{l}{g}}$$',desc:'l — длина нити. Не зависит от амплитуды (малые колебания)'},
+    {id:12,cat:'mech',title:'Период пружинного маятника',formula:'$$T=2\\pi\\sqrt{\\frac{m}{k}}$$',desc:'ν=1/T=ω/(2π)'},
+    {id:53,cat:'mech',title:'Скорость и длина волны',formula:'$$\\lambda=\\upsilon T=\\frac{\\upsilon}{\\nu}$$',desc:'λ — длина волны, υ — скорость распространения'},
+
+    {id:13,cat:'thermo',title:'Количество вещества',formula:'$$\\nu=\\frac{N}{N_A}=\\frac{m}{\\mu}$$',desc:'NA=6,02·10²³ моль⁻¹, μ — молярная масса'},
+    {id:54,cat:'thermo',title:'Абсолютная температура',formula:'$$T=t^\\circ+273\\text{ К}$$',desc:'Связь шкал Цельсия и Кельвина'},
+    {id:14,cat:'thermo',title:'Основное уравнение МКТ',formula:'$$p=\\frac{1}{3}m_0 n\\overline{\\upsilon^2}=\\frac{2}{3}n\\overline{\\varepsilon_{пост}}$$',desc:'n=N/V — концентрация молекул'},
+    {id:55,cat:'thermo',title:'Средняя кин. энергия молекулы',formula:'$$\\overline{\\varepsilon_{пост}}=\\frac{3}{2}kT$$',desc:'k=1,38·10⁻²³ Дж/К — постоянная Больцмана'},
+    {id:56,cat:'thermo',title:'Давление идеального газа (МКТ)',formula:'$$p=nkT$$',desc:'n — концентрация молекул'},
+    {id:15,cat:'thermo',title:'Уравнение Менделеева–Клапейрона',formula:'$$pV=\\nu RT=NkT=\\frac{m}{\\mu}RT$$',desc:'R=8,31 Дж/(моль·К)'},
+    {id:16,cat:'thermo',title:'Внутренняя энергия (одноатомный газ)',formula:'$$U=\\frac{3}{2}\\nu RT=\\frac{3}{2}NkT=\\frac{3}{2}pV$$',desc:'Зависит только от температуры'},
+    {id:57,cat:'thermo',title:'Закон Дальтона',formula:'$$p=p_1+p_2+\\ldots$$',desc:'Давление смеси = сумма парциальных давлений'},
+    {id:58,cat:'thermo',title:'Изотермический процесс',formula:'$$pV=\\mathrm{const}\\quad(T=\\mathrm{const})$$',desc:'Закон Бойля–Мариотта. График p–V: гипербола'},
+    {id:59,cat:'thermo',title:'Изохорный процесс',formula:'$$\\frac{p}{T}=\\mathrm{const}\\quad(V=\\mathrm{const})$$',desc:'Закон Шарля. График p–T: прямая через начало координат'},
+    {id:60,cat:'thermo',title:'Изобарный процесс',formula:'$$\\frac{V}{T}=\\mathrm{const}\\quad(p=\\mathrm{const})$$',desc:'Закон Гей-Люссака. График V–T: прямая через начало координат'},
+    {id:61,cat:'thermo',title:'Объединённый газовый закон',formula:'$$\\frac{p_1 V_1}{T_1}=\\frac{p_2 V_2}{T_2}$$',desc:'Для постоянного количества вещества ν'},
+    {id:17,cat:'thermo',title:'Относительная влажность',formula:'$$\\varphi=\\frac{\\rho_{пар}}{\\rho_{нас}}=\\frac{p_{пар}}{p_{нас}}$$',desc:'Отношение к насыщенному пару при той же температуре'},
+    {id:62,cat:'thermo',title:'Удельная теплоёмкость',formula:'$$Q=cm\\Delta T$$',desc:'c — удельная теплоёмкость [Дж/(кг·К)]'},
+    {id:63,cat:'thermo',title:'Теплота фазовых переходов',formula:'$$Q=Lm\\;(\\text{пар.}),\\quad Q=\\lambda m\\;(\\text{пл.}),\\quad Q=qm\\;(\\text{сгор.})$$',desc:'L—теплота парообразования, λ—плавления, q—сгорания'},
+    {id:64,cat:'thermo',title:'Работа в термодинамике',formula:'$$A=p\\Delta V$$',desc:'= площадь под p–V графиком'},
+    {id:18,cat:'thermo',title:'Первый закон термодинамики',formula:'$$Q_{12}=\\Delta U_{12}+A_{12}$$',desc:'Адиабата: Q=0 → A₁₂=−ΔU'},
+    {id:19,cat:'thermo',title:'КПД тепловой машины',formula:'$$\\eta=\\frac{A}{Q_{нагр}}=1-\\frac{|Q_{хол}|}{Q_{нагр}}$$',desc:'Полезная работа / тепло от нагревателя'},
+    {id:65,cat:'thermo',title:'КПД цикла Карно',formula:'$$\\eta_{Карно}=1-\\frac{T_{хол}}{T_{нагр}}$$',desc:'Максимально возможный КПД. T — в кельвинах'},
+    {id:66,cat:'thermo',title:'Уравнение теплового баланса',formula:'$$Q_1+Q_2+Q_3+\\ldots=0$$',desc:'Сумма теплообменов в замкнутой системе = 0'},
+
+    {id:20,cat:'electro',title:'Закон Кулона',formula:'$$F=k\\frac{|q_1 q_2|}{\\varepsilon r^2},\\quad k=9{\\cdot}10^9\\,\\frac{\\text{Н}\\cdot\\text{м}^2}{\\text{Кл}^2}$$',desc:'Сила взаимодействия точечных зарядов'},
+    {id:21,cat:'electro',title:'Напряжённость электрического поля',formula:'$$\\vec{E}=\\frac{\\vec{F}}{q_{пр}},\\quad E_{точ}=k\\frac{|q|}{r^2}$$',desc:'Принцип суперпозиции: E=E₁+E₂+...'},
+    {id:67,cat:'electro',title:'Потенциал и работа поля',formula:'$$\\varphi=\\frac{W}{q},\\quad A_{12}=q(\\varphi_1-\\varphi_2)=qU$$',desc:'Для однородного поля: U=Ed'},
+    {id:22,cat:'electro',title:'Ёмкость конденсатора',formula:'$$C=\\frac{q}{U},\\quad C_{пл}=\\frac{\\varepsilon\\varepsilon_0 S}{d}$$',desc:'ε₀=8,85·10⁻¹² Ф/м'},
+    {id:68,cat:'electro',title:'Соединение конденсаторов',formula:'$$C_{пар}=C_1+C_2+\\ldots$$ $$\\frac{1}{C_{посл}}=\\frac{1}{C_1}+\\frac{1}{C_2}+\\ldots$$',desc:'Параллельно: U одинаковы. Последовательно: q одинаковы'},
+    {id:23,cat:'electro',title:'Энергия конденсатора',formula:'$$W_C=\\frac{qU}{2}=\\frac{CU^2}{2}=\\frac{q^2}{2C}$$',desc:'Энергия электростатического поля конденсатора'},
+    {id:69,cat:'electro',title:'Сила тока',formula:'$$I=\\lim_{\\Delta t\\to 0}\\frac{\\Delta q}{\\Delta t},\\quad q=It$$',desc:'Постоянный ток: I=const'},
+    {id:70,cat:'electro',title:'Закон Ома для участка цепи',formula:'$$I=\\frac{U}{R}$$',desc:'U — напряжение, R — сопротивление'},
+    {id:71,cat:'electro',title:'Сопротивление проводника',formula:'$$R=\\rho\\frac{l}{S}$$',desc:'ρ — удельное сопротивление, l — длина, S — сечение'},
+    {id:72,cat:'electro',title:'Соединение проводников',formula:'$$R_{посл}=R_1+R_2+\\ldots$$ $$\\frac{1}{R_{пар}}=\\frac{1}{R_1}+\\frac{1}{R_2}+\\ldots$$',desc:'Последовательно: I одинаковы. Параллельно: U одинаковы'},
+    {id:24,cat:'electro',title:'Закон Ома для полной цепи',formula:'$$\\mathcal{E}=IR+Ir\\quad\\Rightarrow\\quad I=\\frac{\\mathcal{E}}{R+r}$$',desc:'ℰ — ЭДС источника, r — внутреннее сопротивление'},
+    {id:25,cat:'electro',title:'Закон Джоуля–Ленца',formula:'$$Q=I^2 Rt=IUt=\\frac{U^2}{R}t$$',desc:'Тепловая мощность: P=I²R=IU=U²/R'},
+    {id:73,cat:'electro',title:'Магнитный поток',formula:'$$\\Phi=B_n S=BS\\cos\\alpha$$',desc:'B — индукция, S — площадь, α — угол с нормалью'},
+    {id:26,cat:'electro',title:'Сила Ампера',formula:'$$F_A=BIl\\sin\\alpha$$',desc:'α — угол между током и B. Направление — правило левой руки'},
+    {id:27,cat:'electro',title:'Сила Лоренца',formula:'$$F_{Л}=|q|\\upsilon B\\sin\\alpha$$',desc:'В однородном поле: движение по окружности'},
+    {id:28,cat:'electro',title:'Закон Фарадея',formula:'$$\\mathcal{E}_i=-\\frac{\\Delta\\Phi}{\\Delta t}=-\\Phi_t^\\prime$$',desc:'Правило Ленца: ток противодействует изменению потока'},
+    {id:74,cat:'electro',title:'ЭДС в движущемся проводнике',formula:'$$|\\mathcal{E}_i|=Bl\\upsilon\\cos\\alpha$$ $$\\text{при }l\\perp B,\\,\\upsilon\\perp B:\\;|\\mathcal{E}_i|=Bl\\upsilon$$',desc:'l — длина, υ — скорость проводника'},
+    {id:75,cat:'electro',title:'Индуктивность и самоиндукция',formula:'$$\\Phi=LI,\\quad\\mathcal{E}_{si}=-L\\frac{\\Delta I}{\\Delta t}$$',desc:'L — индуктивность [Гн]'},
+    {id:76,cat:'electro',title:'Энергия магнитного поля катушки',formula:'$$W_L=\\frac{LI^2}{2}$$',desc:'Аналог кинетической энергии для ЭМ колебаний'},
+    {id:29,cat:'electro',title:'Формула Томсона',formula:'$$T=2\\pi\\sqrt{LC},\\quad\\omega_0=\\frac{1}{\\sqrt{LC}}$$',desc:'Период свободных колебаний в идеальном LC-контуре'},
+    {id:77,cat:'electro',title:'Закон сохранения энергии в контуре',formula:'$$\\frac{CU^2}{2}+\\frac{LI^2}{2}=\\frac{CU_{max}^2}{2}=\\frac{LI_{max}^2}{2}$$',desc:'Энергия перераспределяется между E- и B-полями'},
+    {id:30,cat:'electro',title:'Законы преломления света',formula:'$$n_1\\sin\\alpha=n_2\\sin\\beta,\\quad n_{абс}=\\frac{c}{\\upsilon}$$',desc:'При переходе: ν₁=ν₂, n₁λ₁=n₂λ₂. Отражение: α=β'},
+    {id:78,cat:'electro',title:'Полное внутреннее отражение',formula:'$$\\sin\\alpha_{\\text{пр}}=\\frac{1}{n_{\\text{отн}}}=\\frac{n_2}{n_1}$$',desc:'αпр — предельный угол ПВО. Применимо при n₂ < n₁ (переход из более плотной среды в менее плотную)'},
+    {id:79,cat:'electro',title:'Тонкая линза',formula:'$$D=\\frac{1}{F},\\quad\\frac{1}{d}+\\frac{1}{f}=\\frac{1}{F},\\quad\\Gamma=\\frac{|f|}{d}$$',desc:'D — оптическая сила [дптр]. Рассеивающая: D<0, F<0'},
+    {id:80,cat:'electro',title:'Интерференция света',formula:'$$\\Delta=m\\lambda\\;(\\text{макс.}),\\quad\\Delta=\\left(m+\\tfrac{1}{2}\\right)\\lambda\\;(\\text{мин.})$$',desc:'Δ — разность хода. m=0,±1,±2,...'},
+    {id:81,cat:'electro',title:'Дифракционная решётка',formula:'$$d\\sin\\varphi=m\\lambda,\\quad m=0,\\pm1,\\pm2,\\ldots$$',desc:'d — период решётки, φ — угол, m — порядок максимума'},
+
+    {id:31,cat:'quantum',title:'Энергия и импульс фотона',formula:'$$E=h\\nu=\\frac{hc}{\\lambda},\\quad p=\\frac{h}{\\lambda}=\\frac{E}{c}$$',desc:'h=6,63·10⁻³⁴ Дж·с — постоянная Планка'},
+    {id:32,cat:'quantum',title:'Уравнение фотоэффекта',formula:'$$h\\nu=A_{вых}+E_{кин\\,max}$$ $$E_{кин\\,max}=eU_{зап},\\quad A_{вых}=\\frac{hc}{\\lambda_{кр}}$$',desc:'λкр — красная граница. Uзап — задерживающее напряжение'},
+    {id:82,cat:'quantum',title:'Постулаты Бора. Спектры атома',formula:'$$h\\nu_{mn}=E_n-E_m,\\quad E_n=-\\frac{13{,}6}{n^2}\\text{ эВ}$$',desc:'Спектр водорода: n=1,2,3,...'},
+    {id:33,cat:'quantum',title:'Закон радиоактивного распада',formula:'$$N(t)=N_0\\cdot 2^{-t/T},\\quad m(t)=m_0\\cdot 2^{-t/T}$$',desc:'T — период полураспада. α: −2p−2n. β⁻: n→p+e⁻+ν̄'}
+];
+
+let currentDeck=[],currentIndex=0,isFlipped=false,isReverseMode=false,activeCat='all';
+let userData=JSON.parse(localStorage.getItem('physicsApp2'))||{learnedIds:[],errorsCount:{},streak:0,lastLogin:null};
+
+const el={
+    card:document.getElementById('card'),
+    front:document.getElementById('card-front'),
+    back:document.getElementById('card-back'),
+    scene:document.getElementById('scene'),
+    empty:document.getElementById('empty-state'),
+    actionRow:document.getElementById('action-row'),
+    kbHint:document.getElementById('kb-hint'),
+    fill:document.getElementById('progress-fill'),
+    progTxt:document.getElementById('progress-text'),
+    streak:document.getElementById('streak-text'),
+    ovKnow:document.getElementById('overlay-know'),
+    ovUnknown:document.getElementById('overlay-unknown'),
+};
+
+function initApp(){
+    checkStreak();
+    document.querySelectorAll('.cat-pill').forEach(b=>b.addEventListener('click',e=>loadCategory(e.currentTarget.dataset.cat)));
+    document.addEventListener('keydown',handleKeyPress);
+    setupSwipe();
+    loadCategory('all');
+}
+
+function checkStreak(){
+    const today=new Date().toDateString();
+    if(userData.lastLogin===today){el.streak.innerText=`🔥 ${userData.streak} дней`;return}
+    const yest=new Date();yest.setDate(yest.getDate()-1);
+    userData.streak=(userData.lastLogin===yest.toDateString())?userData.streak+1:1;
+    userData.lastLogin=today;saveData();
+    el.streak.innerText=`🔥 ${userData.streak} дней`;
+}
+function saveData(){localStorage.setItem('physicsApp2',JSON.stringify(userData))}
+
+function loadCategory(cat){
+    activeCat=cat;
+    document.querySelectorAll('.cat-pill').forEach(b=>b.classList.toggle('active',b.dataset.cat===cat));
+    const base=cat==='all'?allCards:allCards.filter(c=>c.cat===cat);
+    currentDeck=base.filter(c=>!userData.learnedIds.includes(c.id));
+    shuffleDeck();
+}
+
+function shuffleDeck(){
+    for(let i=currentDeck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[currentDeck[i],currentDeck[j]]=[currentDeck[j],currentDeck[i]];}
+    currentIndex=0;if(isFlipped)snapBack();renderCard();
+}
+
+function renderCard(){
+    const base=activeCat==='all'?allCards:allCards.filter(c=>c.cat===activeCat);
+    const learned=base.filter(c=>userData.learnedIds.includes(c.id)).length;
+    const pct=base.length?Math.round(learned/base.length*100):0;
+    el.fill.style.width=pct+'%';
+    el.progTxt.innerText=`${learned} / ${base.length}`;
+
+    if(!currentDeck.length){
+        el.scene.style.display='none';el.actionRow.style.display='none';
+        el.kbHint.style.display='none';el.empty.classList.add('visible');return;
+    }
+    el.scene.style.display='block';el.actionRow.style.display='flex';
+    el.kbHint.style.display='block';el.empty.classList.remove('visible');
+
+    const card=currentDeck[currentIndex];
+    const meta=CAT_META[card.cat];
+    const accentStyle=`--accent-color:${meta.color}`;
+
+    let frontHTML,backHTML;
+    if(isReverseMode){
+        frontHTML=`<div class="card-badge" style="color:${meta.color}">${meta.label}</div><div class="card-formula">$$${card.formula.replace(/\$\$/g,'')}$$</div><div class="card-tap-hint">Нажми, чтобы увидеть название</div>`;
+        backHTML=`<div class="card-cat-label" style="color:${meta.color}">${meta.label}</div><div class="card-title">${card.title}</div><div class="card-desc">${card.desc}</div>`;
+    }else{
+        frontHTML=`<div class="card-cat-label" style="color:${meta.color}">${meta.label}</div><div class="card-title">${card.title}</div><div class="card-tap-hint">Нажми, чтобы увидеть формулу</div>`;
+        backHTML=`<div class="card-badge" style="color:${meta.color}">${meta.label}</div><div class="card-formula">$$${card.formula.replace(/\$\$/g,'')}$$</div><div class="card-desc">${card.desc}</div>`;
+    }
+    el.front.setAttribute('style',accentStyle);el.back.setAttribute('style',accentStyle);
+    el.front.innerHTML=frontHTML;el.back.innerHTML=backHTML;
+    MathJax.typesetPromise([el.front,el.back]).catch(console.error);
+}
+
+let isDragging=false;
+function handleCardClick(e){if(isDragging)return;flipCard();}
+function flipCard(){isFlipped=!isFlipped;el.card.classList.toggle('is-flipped',isFlipped);}
+function snapBack(){isFlipped=false;el.card.classList.remove('is-flipped');el.card.style.transform='';}
+
+function handleKnow(){
+    if(!currentDeck.length)return;
+    const cur=currentDeck[currentIndex];
+    if(!userData.learnedIds.includes(cur.id)){userData.learnedIds.push(cur.id);saveData();}
+    currentDeck.splice(currentIndex,1);snapBack();
+    if(currentIndex>=currentDeck.length)currentIndex=0;
+    setTimeout(renderCard,120);
+}
+function handleDontKnow(){
+    if(!currentDeck.length)return;
+    const cur=currentDeck[currentIndex];
+    userData.errorsCount[cur.id]=(userData.errorsCount[cur.id]||0)+1;saveData();
+    const c=currentDeck.splice(currentIndex,1)[0];currentDeck.push(c);
+    snapBack();setTimeout(renderCard,120);
+}
+
+function handleKeyPress(e){
+    if(!currentDeck.length)return;
+    if(e.code==='Space'){e.preventDefault();flipCard();}
+    else if(e.code==='ArrowUp'||e.code==='ArrowRight')handleKnow();
+    else if(e.code==='ArrowDown'||e.code==='ArrowLeft')handleDontKnow();
+}
+
+// ── SWIPE ──
+let touchStartY=0,touchStartX=0,currentDY=0;
+const THRESHOLD=70;
+
+function setupSwipe(){
+    const s=el.scene;
+    s.addEventListener('touchstart',onDS,{passive:true});
+    s.addEventListener('touchmove',onDM,{passive:false});
+    s.addEventListener('touchend',onDE,{passive:true});
+    s.addEventListener('mousedown',onDS);
+    window.addEventListener('mousemove',onDM);
+    window.addEventListener('mouseup',onDE);
+}
+function gY(e){return e.touches?e.touches[0].clientY:e.clientY}
+function gX(e){return e.touches?e.touches[0].clientX:e.clientX}
+
+function onDS(e){
+    if(e.type==='mousedown'&&e.button!==0)return;
+    touchStartY=gY(e);touchStartX=gX(e);currentDY=0;isDragging=false;
+}
+function onDM(e){
+    if(touchStartY===0)return;
+    const dy=gY(e)-touchStartY;
+    const dx=gX(e)-touchStartX;
+    if(!isDragging&&Math.abs(dy)<8)return;
+    if(!isDragging&&Math.abs(dx)>Math.abs(dy)*1.5)return;
+    isDragging=true;
+    if(e.cancelable)e.preventDefault();
+    currentDY=dy;
+    const rot=dy*0.025;
+    const baseTransform=isFlipped?'rotateY(180deg)':'';
+    el.card.classList.add('dragging');
+    el.card.style.transform=isFlipped
+        ?`rotateY(180deg) translateY(${dy*0.38}px) rotate(${-rot}deg)`
+        :`translateY(${dy*0.38}px) rotate(${rot}deg)`;
+    const ratio=Math.min(Math.abs(dy)/THRESHOLD,1);
+    if(dy<-8){el.ovKnow.style.opacity=ratio;el.ovUnknown.style.opacity=0;}
+    else if(dy>8){el.ovUnknown.style.opacity=ratio;el.ovKnow.style.opacity=0;}
+    else{el.ovKnow.style.opacity=el.ovUnknown.style.opacity=0;}
+}
+function onDE(){
+    if(!isDragging){touchStartY=0;return;}
+    isDragging=false;touchStartY=0;
+    el.card.classList.remove('dragging');
+    el.card.style.transform=isFlipped?'rotateY(180deg)':'';
+    el.ovKnow.style.opacity=el.ovUnknown.style.opacity=0;
+    if(currentDY<-THRESHOLD)handleKnow();
+    else if(currentDY>THRESHOLD)handleDontKnow();
+}
+
+// ── UI ──
+function toggleConstants(){document.getElementById('constants-panel').classList.toggle('open');document.getElementById('overlay-bg').classList.toggle('open');}
+function toggleReverseMode(){isReverseMode=!isReverseMode;const b=document.getElementById('btn-reverse');b.classList.toggle('active',isReverseMode);snapBack();renderCard();}
+function showDashboard(){
+    document.getElementById('stat-total').innerText=allCards.length;
+    document.getElementById('stat-learned').innerText=userData.learnedIds.length;
+    document.getElementById('stat-percent').innerText=Math.round(userData.learnedIds.length/allCards.length*100)+'%';
+    document.getElementById('stat-streak').innerText=userData.streak;
+    document.getElementById('dashboard-modal').classList.add('open');
+}
+function closeDashboard(){document.getElementById('dashboard-modal').classList.remove('open');}
+function resetCategoryProgress(){
+    const catCards=activeCat==='all'?allCards:allCards.filter(c=>c.cat===activeCat);
+    userData.learnedIds=userData.learnedIds.filter(id=>!catCards.map(c=>c.id).includes(id));
+    saveData();loadCategory(activeCat);
+}
+function resetALLProgress(){
+    if(!confirm('Сбросить весь прогресс? Это нельзя отменить.'))return;
+    userData.learnedIds=[];userData.errorsCount={};saveData();closeDashboard();loadCategory(activeCat);
+}
+function generateCheatSheet(){
+    const hardIds=Object.keys(userData.errorsCount).filter(id=>userData.errorsCount[id]>1).sort((a,b)=>userData.errorsCount[b]-userData.errorsCount[a]);
+    if(!hardIds.length){alert('Ещё нет стабильно трудных формул. Ошибайся больше 😄');return;}
+    let html='<h2>Шпаргалка — слабые места</h2><table><tr><th>Название</th><th>Формула</th><th>Описание</th></tr>';
+    hardIds.forEach(id=>{const c=allCards.find(x=>x.id==id);if(c)html+=`<tr><td>${c.title}</td><td>${c.formula}</td><td>${c.desc}</td></tr>`;});
+    html+='</table>';
+    const pa=document.getElementById('print-area');pa.innerHTML=html;
+    MathJax.typesetPromise([pa]).then(()=>window.print());
+}
+
+initApp();
+</script>
+</body>
+</html>
